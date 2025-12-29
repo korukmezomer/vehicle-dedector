@@ -1,4 +1,3 @@
-
 import numpy as np
 import cv2
 import time
@@ -24,21 +23,63 @@ def save_model(model,path,verbose=0):
 	with open('%s.json' % path,'w') as json_file:
 		json_file.write(model_json)
 	model.save_weights('%s.h5' % path)
-	if verbose: print 'Saved to %s' % path
+	if verbose: print('Saved to %s' % path)
 
 def load_model(path,custom_objects={},verbose=0):
-	from keras.models import model_from_json
-
+	# Python 3.x uyumluluğu: TensorFlow 2.15 + Keras 2.15 kullan (Keras 2.x model desteği)
 	path = splitext(path)[0]
-	with open('%s.json' % path,'r') as json_file:
-		model_json = json_file.read()
-	model = model_from_json(model_json, custom_objects=custom_objects)
-	model.load_weights('%s.h5' % path)
-	if verbose: print 'Loaded from %s' % path
-	return model
+	
+	try:
+		import tensorflow as tf
+		import json
+		
+		# Model JSON dosyasını oku
+		with open('%s.json' % path,'r') as json_file:
+			model_json = json_file.read()
+		
+		model_config = json.loads(model_json)
+		
+		# TensorFlow 2.15'te Keras 2.15 var, eski formatı destekler
+		try:
+			from tensorflow.keras.models import model_from_json
+			
+			# Eski format için 'Model' -> 'Functional' dönüşümü
+			if model_config.get('class_name') == 'Model':
+				model_config['class_name'] = 'Functional'
+				model_json = json.dumps(model_config)
+			
+			# Custom objects'ı kaydet
+			if custom_objects:
+				tf.keras.utils.get_custom_objects().update(custom_objects)
+			
+			# JSON'dan model oluştur
+			model = model_from_json(model_json, custom_objects=custom_objects)
+			
+			# Weights yükle
+			model.load_weights('%s.h5' % path)
+			if verbose: print('Loaded from %s (TensorFlow 2.15 Keras 2.x)' % path)
+			return model
+		except Exception as e:
+			raise ImportError(
+				"Model yüklenemedi!\n\n"
+				"Model: {}\n"
+				"TensorFlow versiyonu: {}\n"
+				"Hata: {}\n\n"
+				"ÇÖZÜM: TensorFlow 2.15 kurulu olmalı.".format(
+					path, tf.__version__, str(e)
+				)
+			)
+		
+	except ImportError as e:
+		raise ImportError("TensorFlow bulunamadı! Kurmak için: pip install tensorflow==2.15.0. Hata: {}".format(str(e)))
+	except Exception as e:
+		# Daha detaylı hata mesajı
+		import traceback
+		error_detail = traceback.format_exc()
+		raise ImportError("Model yüklenemedi! Hata: {}\n\nDetay: {}".format(str(e), error_detail))
 
 
-def reconstruct(Iorig,I,Y,out_size,threshold=.9):
+def reconstruct(Iorig,I,Y,out_size,threshold=.5):
 
 	net_stride 	= 2**4
 	side 		= ((208. + 40.)/2.)/net_stride # 7.75

@@ -1,3 +1,4 @@
+from __future__ import print_function
 import sys
 import cv2
 import numpy as np
@@ -19,14 +20,16 @@ if __name__ == '__main__':
 		input_dir  = sys.argv[1]
 		output_dir = sys.argv[2]
 
-		vehicle_threshold = .5
+		# Threshold düşürüldü (fotoğraflardan daha iyi araç tespiti için)
+		vehicle_threshold = .3
 
 		vehicle_weights = 'data/vehicle-detector/yolo-voc.weights'
 		vehicle_netcfg  = 'data/vehicle-detector/yolo-voc.cfg'
 		vehicle_dataset = 'data/vehicle-detector/voc.data'
 
-		vehicle_net  = dn.load_net(vehicle_netcfg, vehicle_weights, 0)
-		vehicle_meta = dn.load_meta(vehicle_dataset)
+		# Python 3 için bytes'a çevir
+		vehicle_net  = dn.load_net(vehicle_netcfg.encode('utf-8'), vehicle_weights.encode('utf-8'), 0)
+		vehicle_meta = dn.load_meta(vehicle_dataset.encode('utf-8'))
 
 		imgs_paths = image_files_from_folder(input_dir)
 		imgs_paths.sort()
@@ -34,25 +37,52 @@ if __name__ == '__main__':
 		if not isdir(output_dir):
 			makedirs(output_dir)
 
-		print 'Searching for vehicles using YOLO...'
+		print('Searching for vehicles using YOLO...')
 
 		for i,img_path in enumerate(imgs_paths):
 
-			print '\tScanning %s' % img_path
+			print('\tScanning %s' % img_path)
 
 			bname = basename(splitext(img_path)[0])
 
-			R,_ = detect(vehicle_net, vehicle_meta, img_path ,thresh=vehicle_threshold)
+			# Python 3 için path'i bytes'a çevir
+			R,_ = detect(vehicle_net, vehicle_meta, img_path.encode('utf-8'), thresh=vehicle_threshold)
 
-			R = [r for r in R if r[0] in ['car','bus']]
+			# Debug: Tüm tespit edilen nesneleri göster
+			if len(R) > 0:
+				all_classes = []
+				for r in R:
+					cls = r[0]
+					if isinstance(cls, bytes):
+						all_classes.append(cls.decode('utf-8'))
+					else:
+						all_classes.append(cls)
+				print('\t\tTüm tespitler: {}'.format(all_classes))
 
-			print '\t\t%d cars found' % len(R)
+			# Filtrele: car veya bus olanları al (bytes veya string olabilir)
+			R_filtered = []
+			for r in R:
+				cls = r[0]
+				if isinstance(cls, bytes):
+					cls_str = cls.decode('utf-8')
+				else:
+					cls_str = cls
+				if cls_str in ['car', 'bus']:
+					R_filtered.append(r)
+			R = R_filtered
+
+			print('\t\t%d cars found' % len(R))
 
 			if len(R):
 
 				Iorig = cv2.imread(img_path)
 				WH = np.array(Iorig.shape[1::-1],dtype=float)
 				Lcars = []
+
+				# Görüntü okunamazsa hata mesajı yazdır
+				if Iorig is None:
+					print(f'Error: Görüntü okunamadı: {img_path}')
+					continue
 
 				for i,r in enumerate(R):
 
@@ -73,4 +103,3 @@ if __name__ == '__main__':
 		sys.exit(1)
 
 	sys.exit(0)
-	

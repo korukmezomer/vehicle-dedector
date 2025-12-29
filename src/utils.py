@@ -1,4 +1,3 @@
-
 import numpy as np
 import cv2
 import sys
@@ -18,11 +17,11 @@ def getWH(shape):
 def IOU(tl1,br1,tl2,br2):
 	wh1,wh2 = br1-tl1,br2-tl2
 	assert((wh1>=.0).all() and (wh2>=.0).all())
-	
+
 	intersection_wh = np.maximum(np.minimum(br1,br2) - np.maximum(tl1,tl2),0.)
 	intersection_area = np.prod(intersection_wh)
 	area1,area2 = (np.prod(wh1),np.prod(wh2))
-	union_area = area1 + area2 - intersection_area;
+	union_area = area1 + area2 - intersection_area
 	return intersection_area/union_area
 
 
@@ -38,7 +37,7 @@ def nms(Labels,iou_threshold=.5):
 
 	SelectedLabels = []
 	Labels.sort(key=lambda l: l.prob(),reverse=True)
-	
+
 	for label in Labels:
 
 		non_overlap = True
@@ -64,7 +63,7 @@ def image_files_from_folder(folder,upper=True):
 
 
 def is_inside(ltest,lref):
-	return (ltest.tl() >= lref.tl()).all() and (ltest.br() <= lref.br()).all()
+	return np.all(ltest.tl() >= lref.tl()) and np.all(ltest.br() <= lref.br())
 
 
 def crop_region(I,label,bg=0.5):
@@ -80,8 +79,6 @@ def crop_region(I,label,bg=0.5):
 		return None
 
 	outsize = (outwh[1],outwh[0],ch) if ch > 1 else (outwh[1],outwh[0])
-	if (np.array(outsize) < 0).any():
-		pause()
 	Iout  = np.zeros(outsize,dtype=I.dtype) + bg
 
 	offset 	= np.minimum(tl,0)*(-1)
@@ -93,23 +90,11 @@ def crop_region(I,label,bg=0.5):
 
 	return Iout
 
+
 def hsv_transform(I,hsv_modifier):
 	I = cv2.cvtColor(I,cv2.COLOR_BGR2HSV)
 	I = I + hsv_modifier
 	return cv2.cvtColor(I,cv2.COLOR_HSV2BGR)
-
-def IOU(tl1,br1,tl2,br2):
-	wh1,wh2 = br1-tl1,br2-tl2
-	assert((wh1>=.0).all() and (wh2>=.0).all())
-	
-	intersection_wh = np.maximum(np.minimum(br1,br2) - np.maximum(tl1,tl2),0.)
-	intersection_area = np.prod(intersection_wh)
-	area1,area2 = (np.prod(wh1),np.prod(wh2))
-	union_area = area1 + area2 - intersection_area;
-	return intersection_area/union_area
-
-def IOU_centre_and_dims(cc1,wh1,cc2,wh2):
-	return IOU(cc1-wh1/2.,cc1+wh1/2.,cc2-wh2/2.,cc2+wh2/2.)
 
 
 def show(I,wname='Display'):
@@ -119,5 +104,4 @@ def show(I,wname='Display'):
 	cv2.destroyWindow(wname)
 	if key == 27:
 		sys.exit()
-	else:
-		return key
+

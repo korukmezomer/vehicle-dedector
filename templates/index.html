@@ -1,0 +1,2086 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ALPR - Otomatik Plaka Tanıma</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚗</text></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --bg-dark: #1a1a1a;
+            --bg-darker: #0f0f0f;
+            --bg-panel: #252525;
+            --bg-hover: #2d2d2d;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --accent: #ff6b35;
+            --accent-hover: #ff8c5a;
+            --success: #10b981;
+            --border: #3a3a3a;
+            --shadow: rgba(0, 0, 0, 0.5);
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg-darker);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            grid-template-rows: auto 1fr;
+            gap: 20px;
+            height: calc(100vh - 40px);
+        }
+        
+        .header {
+            grid-column: 1 / -1;
+            background: var(--bg-panel);
+            padding: 24px 32px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .header .icon {
+            color: var(--accent);
+            font-size: 1.5rem;
+        }
+        
+        .live-mobese-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            background: var(--accent);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s;
+            font-size: 0.95rem;
+        }
+        
+        .live-mobese-btn:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+        }
+        
+        .live-mobese-btn i {
+            font-size: 1.1rem;
+        }
+        
+        .main-panel {
+            background: var(--bg-panel);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            padding: 32px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .panel {
+            background: var(--bg-panel);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            padding: 24px;
+        }
+        
+        .panel-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .panel-title i {
+            color: var(--accent);
+        }
+        
+        .upload-area {
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            padding: 60px 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: var(--bg-dark);
+        }
+        
+        .upload-area:hover {
+            border-color: var(--accent);
+            background: var(--bg-hover);
+        }
+        
+        .upload-area.dragover {
+            border-color: var(--accent);
+            background: var(--bg-hover);
+        }
+        
+        .upload-icon {
+            font-size: 3rem;
+            color: var(--accent);
+            margin-bottom: 16px;
+        }
+        
+        .upload-text {
+            font-size: 1rem;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .upload-hint {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        
+        #fileInput, #batchFileInput {
+            display: none;
+        }
+        
+        .mode-toggle {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            background: var(--bg-dark);
+            padding: 4px;
+            border-radius: 8px;
+        }
+        
+        .mode-btn {
+            flex: 1;
+            padding: 8px 16px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        
+        .mode-btn.active {
+            background: var(--accent);
+            color: white;
+        }
+        
+        .image-viewer {
+            position: relative;
+            overflow: hidden;
+            cursor: move;
+            background: var(--bg-dark);
+            border-radius: 6px;
+        }
+        
+        .image-viewer img {
+            transition: transform 0.1s;
+            max-width: none;
+        }
+        
+        .viewer-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            display: flex;
+            gap: 8px;
+            z-index: 10;
+        }
+        
+        .viewer-btn {
+            width: 36px;
+            height: 36px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        
+        .viewer-btn:hover {
+            background: var(--accent);
+        }
+        
+        .history-panel {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .history-item {
+            padding: 12px;
+            background: var(--bg-dark);
+            border-radius: 6px;
+            margin-bottom: 8px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .history-item:hover {
+            background: var(--bg-hover);
+            border-color: var(--accent);
+        }
+        
+        .history-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .history-item-title {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.875rem;
+        }
+        
+        .history-item-time {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+        
+        .history-item-plates {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        
+        .history-plate-badge {
+            background: var(--accent);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .batch-progress {
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .batch-progress.active {
+            display: block;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-dark);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            transition: width 0.3s;
+            width: 0%;
+        }
+        
+        .progress-text {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            text-align: center;
+        }
+        
+        .batch-results {
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .batch-results.active {
+            display: block;
+        }
+        
+        .batch-item {
+            padding: 16px;
+            background: var(--bg-dark);
+            border-radius: 8px;
+            margin-bottom: 12px;
+            border: 1px solid var(--border);
+        }
+        
+        .batch-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .batch-item-name {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .batch-item-status {
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .batch-item-status.success {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+        
+        .batch-item-status.error {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+        
+        .chart-container {
+            margin-top: 20px;
+            padding: 20px;
+            background: var(--bg-dark);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        
+        .chart-placeholder {
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--border);
+        }
+        
+        .tab {
+            padding: 12px 20px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-weight: 500;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.3s;
+        }
+        
+        .tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 0.9375rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+            width: 100%;
+        }
+        
+        .btn:hover:not(:disabled) {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .btn-secondary {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+        
+        .btn-secondary:hover:not(:disabled) {
+            background: var(--border);
+        }
+        
+        .file-preview {
+            margin-top: 20px;
+            padding: 16px;
+            background: var(--bg-dark);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            display: none;
+        }
+        
+        .file-preview.active {
+            display: block;
+        }
+        
+        .file-preview img {
+            width: 100%;
+            max-height: 200px;
+            object-fit: contain;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+        
+        .file-info {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 60px 20px;
+        }
+        
+        .loading.active {
+            display: block;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            color: var(--text-secondary);
+            font-size: 0.9375rem;
+        }
+        
+        .results {
+            display: none;
+            margin-top: 24px;
+        }
+        
+        .results.active {
+            display: block;
+        }
+        
+        .result-image-container {
+            background: var(--bg-dark);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            margin-bottom: 24px;
+        }
+        
+        .result-image {
+            width: 100%;
+            max-width: 100%;
+            height: auto;
+            max-height: 70vh;
+            object-fit: contain;
+            border-radius: 6px;
+            display: block;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        
+        .stat-card {
+            background: var(--bg-dark);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+        
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .plates-list {
+            background: var(--bg-dark);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            padding: 20px;
+        }
+        
+        .plate-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: var(--bg-panel);
+            border-radius: 6px;
+            margin-bottom: 8px;
+            border: 1px solid var(--border);
+        }
+        
+        .plate-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .plate-number {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-family: 'Courier New', monospace;
+        }
+        
+        .plate-badge {
+            background: var(--accent);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+        
+        .action-buttons .btn {
+            flex: 1;
+        }
+        
+        .error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #ef4444;
+            padding: 16px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .error.active {
+            display: block;
+        }
+        
+        .info-section {
+            margin-top: 24px;
+        }
+        
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: var(--bg-dark);
+            border-radius: 6px;
+            margin-bottom: 8px;
+            border: 1px solid var(--border);
+        }
+        
+        .info-item i {
+            color: var(--accent);
+            width: 20px;
+        }
+        
+        .info-item span {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+        
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+        
+        @media (max-width: 1200px) {
+            .container {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+            
+            .sidebar {
+                grid-row: 2;
+            }
+        }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>
+                <i class="fas fa-car icon"></i>
+                ALPR - Otomatik Plaka Tanıma Sistemi
+            </h1>
+            <a href="/live-mobese" class="live-mobese-btn">
+                <i class="fas fa-video"></i>
+                MOBESE ile Canlı Kayıt İzle
+            </a>
+        </div>
+        
+        <div class="main-panel">
+            <div class="panel">
+                <div class="panel-title">
+                    <i class="fas fa-upload"></i>
+                    Görüntü Yükle
+                </div>
+                
+                <div class="mode-toggle">
+                    <button class="mode-btn active" id="singleModeBtn" onclick="switchMode('single')">
+                        <i class="fas fa-image"></i> Tek Görüntü
+                    </button>
+                    <button class="mode-btn" id="batchModeBtn" onclick="switchMode('batch')">
+                        <i class="fas fa-images"></i> Toplu İşleme
+                    </button>
+                    <button class="mode-btn" id="videoModeBtn" onclick="switchMode('video')">
+                        <i class="fas fa-video"></i> Video
+                    </button>
+                </div>
+                
+                <div id="singleUploadSection">
+                    <div class="upload-area" id="uploadArea">
+                        <div class="upload-icon">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                        </div>
+                        <div class="upload-text">Dosyayı sürükle veya tıkla</div>
+                        <div class="upload-hint">JPG, PNG (Max: 16MB)</div>
+                        <input type="file" id="fileInput" accept="image/*">
+                    </div>
+                </div>
+                
+                <div id="batchUploadSection" style="display: none;">
+                    <div class="upload-area" id="batchUploadArea">
+                        <div class="upload-icon">
+                            <i class="fas fa-folder-open"></i>
+                        </div>
+                        <div class="upload-text">Çoklu dosya seç (Ctrl/Cmd + tıkla)</div>
+                        <div class="upload-hint">JPG, PNG (Max: 16MB per file)</div>
+                        <input type="file" id="batchFileInput" accept="image/*" multiple>
+                    </div>
+                    <div id="batchFileList" style="margin-top: 16px; display: none;"></div>
+                </div>
+                
+                <div id="videoUploadSection" style="display: none;">
+                    <div class="upload-area" id="videoUploadArea">
+                        <div class="upload-icon">
+                            <i class="fas fa-video"></i>
+                        </div>
+                        <div class="upload-text">Video dosyası seç</div>
+                        <div class="upload-hint">MP4, AVI, MOV (Max: 500MB)</div>
+                        <input type="file" id="videoFileInput" accept="video/*">
+                    </div>
+                    <div id="videoFileInfo" style="margin-top: 16px; display: none;"></div>
+                    <div style="margin-top: 16px; padding: 16px; background: var(--bg-dark); border-radius: 8px; border: 1px solid var(--border);">
+                        <div style="margin-bottom: 12px; font-weight: 600; color: var(--text-primary);">Video İşleme Ayarları</div>
+                        <div style="margin-bottom: 12px;">
+                            <label style="display: block; margin-bottom: 6px; color: var(--text-secondary); font-size: 0.875rem;">
+                                Frame Skip (Her N frame'i işle):
+                            </label>
+                            <input type="number" id="frameSkip" value="5" min="1" max="30" style="width: 100%; padding: 8px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; color: var(--text-primary);">
+                            <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 4px;">1 = Tüm frame'ler (yavaş), 5 = Her 5. frame (hızlı, önerilen), 10 = Çok hızlı</div>
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 6px; color: var(--text-secondary); font-size: 0.875rem;">
+                                Maksimum Frame Sayısı (0 = Tümü):
+                            </label>
+                            <input type="number" id="maxFrames" value="0" min="0" style="width: 100%; padding: 8px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; color: var(--text-primary);">
+                            <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 4px;">Test için sınırlı frame sayısı</div>
+                        </div>
+                        <div style="margin-top: 12px; padding: 12px; background: rgba(255, 107, 53, 0.1); border-radius: 6px; border: 1px solid rgba(255, 107, 53, 0.3);">
+                            <div style="font-size: 0.75rem; color: var(--accent); font-weight: 600; margin-bottom: 4px;">
+                                <i class="fas fa-lightning-bolt"></i> Hızlandırma İpuçları
+                            </div>
+                            <div style="font-size: 0.75rem; color: var(--text-secondary); line-height: 1.6;">
+                                • Frame Skip: 5-10 (hızlı işleme)<br>
+                                • Max Frames: 100-200 (test için)<br>
+                                • Optimize edilmiş script kullanılıyor (10-100x daha hızlı)
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="file-preview" id="filePreview">
+                    <img id="previewImage" src="" alt="Preview">
+                    <div class="file-info" id="fileInfo"></div>
+                </div>
+                
+                <button class="btn" id="processBtn" onclick="processImage()" disabled>
+                    <i class="fas fa-search"></i>
+                    Görüntüyü İşle
+                </button>
+                
+                <button class="btn" id="batchProcessBtn" onclick="processBatch()" style="display: none; margin-top: 12px;" disabled>
+                    <i class="fas fa-tasks"></i>
+                    Toplu İşleme Başlat
+                </button>
+                
+                <button class="btn" id="videoProcessBtn" onclick="processVideo()" style="display: none; margin-top: 12px;" disabled>
+                    <i class="fas fa-play"></i>
+                    Video İşlemeyi Başlat
+                </button>
+                
+                <div class="batch-progress" id="batchProgress">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div class="progress-text" id="progressText">0 / 0</div>
+                </div>
+                
+                <div class="batch-progress" id="videoProgress" style="display: none;">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="videoProgressFill"></div>
+                    </div>
+                    <div class="progress-text" id="videoProgressText">Video işleniyor...</div>
+                    <div style="margin-top: 8px; font-size: 0.875rem; color: var(--text-secondary); text-align: center;">
+                        Bu işlem uzun sürebilir. Lütfen bekleyin...
+                    </div>
+                </div>
+                
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <div class="loading-text">Görüntü analiz ediliyor...</div>
+                </div>
+                
+                <div class="error" id="error"></div>
+            </div>
+            
+            <div class="results" id="results">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="vehicleCount">0</div>
+                        <div class="stat-label">Araç Tespit Edildi</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="plateCount">0</div>
+                        <div class="stat-label">Plaka Okundu</div>
+                    </div>
+                </div>
+                
+                <div class="result-image-container">
+                    <div class="image-viewer" id="imageViewer">
+                        <img id="resultImage" class="result-image" alt="Sonuç">
+                        <div class="viewer-controls">
+                            <button class="viewer-btn" onclick="zoomIn()" title="Yakınlaştır">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                            <button class="viewer-btn" onclick="zoomOut()" title="Uzaklaştır">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                            <button class="viewer-btn" onclick="resetZoom()" title="Sıfırla">
+                                <i class="fas fa-expand"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="panel">
+                    <div class="panel-title">
+                        <i class="fas fa-list"></i>
+                        Tespit Edilen Plakalar
+                    </div>
+                    <div class="plates-list" id="platesList">
+                        <div class="empty-state">
+                            <i class="fas fa-inbox"></i>
+                            <div>Henüz plaka tespit edilmedi</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="action-buttons">
+                    <button class="btn btn-secondary" onclick="downloadImage()" id="downloadBtn" style="display: none;">
+                        <i class="fas fa-download"></i>
+                        Görüntüyü İndir
+                    </button>
+                    <button class="btn btn-secondary" onclick="exportCSV()" id="exportCsvBtn" style="display: none;">
+                        <i class="fas fa-file-csv"></i>
+                        CSV İndir
+                    </button>
+                    <button class="btn btn-secondary" onclick="exportJSON()" id="exportJsonBtn" style="display: none;">
+                        <i class="fas fa-file-code"></i>
+                        JSON İndir
+                    </button>
+                    <button class="btn btn-secondary" onclick="resetForm()">
+                        <i class="fas fa-redo"></i>
+                        Yeni Görüntü
+                    </button>
+                </div>
+                
+                <div class="batch-results" id="batchResults"></div>
+                
+                <div class="batch-results" id="videoResults" style="display: none;"></div>
+            </div>
+        </div>
+        
+        <div class="sidebar">
+            <div class="panel">
+                <div class="panel-title">
+                    <i class="fas fa-info-circle"></i>
+                    Bilgi
+                </div>
+                <div class="info-section">
+                    <div class="info-item">
+                        <i class="fas fa-square" style="color: #fbbf24;"></i>
+                        <span>Sarı kutular: Tespit edilen araçlar</span>
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-square" style="color: #ef4444;"></i>
+                        <span>Kırmızı çizgiler: Tespit edilen plakalar</span>
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-font"></i>
+                        <span>Plaka numaraları görüntü üzerinde gösterilir</span>
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-cogs"></i>
+                        <span>YOLO + WPOD-NET + OCR modelleri kullanılıyor</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <div class="panel-title">
+                    <i class="fas fa-chart-line"></i>
+                    İstatistikler
+                </div>
+                <div class="info-section">
+                    <div class="info-item">
+                        <i class="fas fa-images"></i>
+                        <span>İşlenen görüntü: <strong id="processedCount">0</strong></span>
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-car"></i>
+                        <span>Toplam araç: <strong id="totalVehicles">0</strong></span>
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-id-card"></i>
+                        <span>Toplam plaka: <strong id="totalPlates">0</strong></span>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="statsChart" width="300" height="150"></canvas>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <div class="panel-title">
+                    <i class="fas fa-history"></i>
+                    Geçmiş
+                </div>
+                <div class="history-panel" id="historyPanel">
+                    <div class="empty-state">
+                        <i class="fas fa-clock"></i>
+                        <div>Henüz işlem yapılmadı</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <script>
+        let selectedFile = null;
+        let selectedBatchFiles = [];
+        let currentResultImage = null;
+        let currentResultData = null;
+        let currentMode = 'single';
+        let imageZoom = 1;
+        let imagePanX = 0;
+        let imagePanY = 0;
+        let isPanning = false;
+        let panStartX = 0;
+        let panStartY = 0;
+        let statsChart = null;
+        
+        let stats = {
+            processed: 0,
+            totalVehicles: 0,
+            totalPlates: 0
+        };
+        
+        // Load stats from localStorage
+        function loadStats() {
+            const saved = localStorage.getItem('alpr_stats');
+            if (saved) {
+                stats = JSON.parse(saved);
+                updateGlobalStats();
+            }
+        }
+        
+        // Save stats to localStorage
+        function saveStats() {
+            localStorage.setItem('alpr_stats', JSON.stringify(stats));
+        }
+        
+        // Load history from localStorage
+        function loadHistory() {
+            const history = JSON.parse(localStorage.getItem('alpr_history') || '[]');
+            displayHistory(history);
+            return history;
+        }
+        
+        // Save to history
+        function saveToHistory(data) {
+            const history = JSON.parse(localStorage.getItem('alpr_history') || '[]');
+            history.unshift({
+                ...data,
+                id: Date.now(),
+                timestamp: new Date().toISOString()
+            });
+            // Keep last 50 items
+            if (history.length > 50) {
+                history.pop();
+            }
+            localStorage.setItem('alpr_history', JSON.stringify(history));
+            displayHistory(history);
+        }
+        
+        // Display history
+        function displayHistory(history) {
+            const historyPanel = document.getElementById('historyPanel');
+            if (history.length === 0) {
+                historyPanel.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-clock"></i>
+                        <div>Henüz işlem yapılmadı</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            historyPanel.innerHTML = history.map(item => `
+                <div class="history-item" onclick="loadHistoryItem('${item.id}')">
+                    <div class="history-item-header">
+                        <div class="history-item-title">${item.filename || 'Görüntü'}</div>
+                        <div class="history-item-time">${new Date(item.timestamp).toLocaleString('tr-TR')}</div>
+                    </div>
+                    <div class="history-item-plates">
+                        ${(item.plates || []).map(p => `<span class="history-plate-badge">${p}</span>`).join('')}
+                        ${(item.plates || []).length === 0 ? '<span style="color: var(--text-secondary); font-size: 0.75rem;">Plaka tespit edilmedi</span>' : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // Load history item
+        function loadHistoryItem(id) {
+            const history = JSON.parse(localStorage.getItem('alpr_history') || '[]');
+            const item = history.find(h => h.id == id);
+            if (item && item.image) {
+                currentResultImage = item.image;
+                document.getElementById('resultImage').src = item.image;
+                document.getElementById('vehicleCount').textContent = item.vehicle_count || 0;
+                document.getElementById('plateCount').textContent = item.plate_count || 0;
+                displayPlates(item.plates || []);
+                results.classList.add('active');
+                downloadBtn.style.display = 'flex';
+                exportCsvBtn.style.display = 'flex';
+                exportJsonBtn.style.display = 'flex';
+                currentResultData = item;
+                resetZoom();
+            }
+        }
+        
+        // Switch mode
+        function switchMode(mode) {
+            currentMode = mode;
+            document.getElementById('singleModeBtn').classList.toggle('active', mode === 'single');
+            document.getElementById('batchModeBtn').classList.toggle('active', mode === 'batch');
+            document.getElementById('videoModeBtn').classList.toggle('active', mode === 'video');
+            document.getElementById('singleUploadSection').style.display = mode === 'single' ? 'block' : 'none';
+            document.getElementById('batchUploadSection').style.display = mode === 'batch' ? 'block' : 'none';
+            document.getElementById('videoUploadSection').style.display = mode === 'video' ? 'block' : 'none';
+            document.getElementById('processBtn').style.display = mode === 'single' ? 'flex' : 'none';
+            document.getElementById('batchProcessBtn').style.display = mode === 'batch' ? 'flex' : 'none';
+            document.getElementById('videoProcessBtn').style.display = mode === 'video' ? 'flex' : 'none';
+        }
+        
+        // Image viewer controls
+        function zoomIn() {
+            imageZoom = Math.min(imageZoom * 1.2, 5);
+            updateImageTransform();
+        }
+        
+        function zoomOut() {
+            imageZoom = Math.max(imageZoom / 1.2, 0.5);
+            updateImageTransform();
+        }
+        
+        function resetZoom() {
+            imageZoom = 1;
+            imagePanX = 0;
+            imagePanY = 0;
+            updateImageTransform();
+        }
+        
+        function updateImageTransform() {
+            const img = document.getElementById('resultImage');
+            if (img) {
+                img.style.transform = `scale(${imageZoom}) translate(${imagePanX}px, ${imagePanY}px)`;
+                img.style.transformOrigin = 'center center';
+            }
+        }
+        
+        // Pan functionality
+        const imageViewer = document.getElementById('imageViewer');
+        if (imageViewer) {
+            imageViewer.addEventListener('mousedown', (e) => {
+                if (imageZoom > 1) {
+                    isPanning = true;
+                    panStartX = e.clientX - imagePanX;
+                    panStartY = e.clientY - imagePanY;
+                }
+            });
+            
+            imageViewer.addEventListener('mousemove', (e) => {
+                if (isPanning && imageZoom > 1) {
+                    imagePanX = e.clientX - panStartX;
+                    imagePanY = e.clientY - panStartY;
+                    updateImageTransform();
+                }
+            });
+            
+            imageViewer.addEventListener('mouseup', () => {
+                isPanning = false;
+            });
+            
+            imageViewer.addEventListener('mouseleave', () => {
+                isPanning = false;
+            });
+        }
+        
+        // Initialize
+        loadStats();
+        loadHistory();
+        initChart();
+        
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const filePreview = document.getElementById('filePreview');
+        const previewImage = document.getElementById('previewImage');
+        const fileInfo = document.getElementById('fileInfo');
+        const processBtn = document.getElementById('processBtn');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const errorDiv = document.getElementById('error');
+        const downloadBtn = document.getElementById('downloadBtn');
+        
+        // Click to upload
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+        
+        document.getElementById('batchFileInput').addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleBatchFiles(Array.from(e.target.files));
+            }
+        });
+        
+        // Video file input event listener
+        const videoFileInput = document.getElementById('videoFileInput');
+        if (videoFileInput) {
+            videoFileInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files.length > 0) {
+                    handleVideoFile(e.target.files[0]);
+                }
+            });
+        }
+        
+        // Video upload area click handler
+        const videoUploadArea = document.getElementById('videoUploadArea');
+        if (videoUploadArea) {
+            videoUploadArea.addEventListener('click', () => {
+                const input = document.getElementById('videoFileInput');
+                if (input) {
+                    input.click();
+                }
+            });
+        }
+        
+        // Batch upload area click handler
+        const batchUploadArea = document.getElementById('batchUploadArea');
+        if (batchUploadArea) {
+            batchUploadArea.addEventListener('click', () => {
+                const input = document.getElementById('batchFileInput');
+                if (input) {
+                    input.click();
+                }
+            });
+        }
+        
+        function handleVideoFile(file) {
+            if (!file || !file.type.startsWith('video/')) {
+                showError('Lütfen bir video dosyası seçin!');
+                const videoFileInput = document.querySelector('#videoFileInput');
+                if (videoFileInput) {
+                    videoFileInput.value = '';
+                }
+                return;
+            }
+            
+            const videoFileInfo = document.getElementById('videoFileInfo');
+            const videoProcessBtn = document.getElementById('videoProcessBtn');
+            const videoUploadArea = document.getElementById('videoUploadArea');
+            
+            if (!videoFileInfo || !videoProcessBtn || !videoUploadArea) {
+                console.error('Video elementleri bulunamadı!');
+                return;
+            }
+            
+            // Video dosyası seçildi, upload area'yı güncelle (input elementini koru)
+            const uploadIcon = videoUploadArea.querySelector('.upload-icon');
+            const uploadText = videoUploadArea.querySelector('.upload-text');
+            const uploadHint = videoUploadArea.querySelector('.upload-hint');
+            
+            if (uploadIcon) {
+                uploadIcon.innerHTML = '<i class="fas fa-check-circle"></i>';
+                uploadIcon.style.color = 'var(--success)';
+            }
+            if (uploadText) {
+                uploadText.textContent = 'Video seçildi';
+                uploadText.style.color = 'var(--success)';
+            }
+            if (uploadHint) {
+                uploadHint.textContent = `${file.name} • ${formatFileSize(file.size)}`;
+            }
+            
+            videoFileInfo.innerHTML = `
+                <div style="padding: 12px; background: var(--bg-dark); border-radius: 6px; border: 1px solid var(--border);">
+                    <div style="font-weight: 600; margin-bottom: 8px; color: var(--text-primary);">
+                        <i class="fas fa-video"></i> ${file.name}
+                    </div>
+                    <div style="font-size: 0.875rem; color: var(--text-secondary);">
+                        Boyut: ${formatFileSize(file.size)}
+                    </div>
+                </div>
+            `;
+            videoFileInfo.style.display = 'block';
+            videoProcessBtn.style.display = 'flex';
+            videoProcessBtn.disabled = false;
+            
+            // Kullanıcı butona tıklayınca işlem başlayacak (otomatik başlatma yok)
+        }
+        
+        function processVideo() {
+            // Element kontrolleri - hem getElementById hem querySelector deneyelim
+            const videoUploadSection = document.getElementById('videoUploadSection');
+            if (!videoUploadSection || videoUploadSection.style.display === 'none') {
+                console.error('Video upload section görünür değil!');
+                showError('Video sekmesi aktif değil! Lütfen video sekmesine geçin.');
+                return;
+            }
+            
+            // Input elementini bul (hem id hem de container içinden)
+            const videoFileInput = document.getElementById('videoFileInput') || 
+                                 document.querySelector('#videoFileInput') ||
+                                 videoUploadSection.querySelector('#videoFileInput');
+            
+            if (!videoFileInput) {
+                console.error('videoFileInput elementi bulunamadı!');
+                showError('Video input elementi bulunamadı! Lütfen sayfayı yenileyin.');
+                return;
+            }
+            
+            if (!videoFileInput.files || videoFileInput.files.length === 0) {
+                showError('Lütfen bir video dosyası seçin!');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', videoFileInput.files[0]);
+            
+            // Frame skip değerini FormData'ya ekle
+            const frameSkipInput = document.getElementById('frameSkip');
+            const frameSkip = frameSkipInput ? parseInt(frameSkipInput.value) || 5 : 5;
+            formData.append('frame_skip', frameSkip.toString());
+            
+            const videoProgress = document.getElementById('videoProgress');
+            const videoResults = document.getElementById('videoResults');
+            const videoProgressFill = document.getElementById('videoProgressFill');
+            const videoProgressText = document.getElementById('videoProgressText');
+            const videoProcessBtn = document.getElementById('videoProcessBtn');
+            const results = document.getElementById('results');
+            const platesList = document.getElementById('platesList');
+            const resultImage = document.getElementById('resultImage');
+            
+            if (!videoProgress || !videoResults || !videoProcessBtn) {
+                console.error('Video işleme elementleri bulunamadı!');
+                showError('Video işleme elementleri bulunamadı!');
+                return;
+            }
+            
+            // UI hazırlığı
+            videoProgress.style.display = 'block';
+            videoResults.style.display = 'none';
+            videoProcessBtn.disabled = true;
+            if (errorDiv) {
+                errorDiv.classList.remove('active');
+            }
+            if (videoProgressFill) {
+                videoProgressFill.style.width = '0%';
+            }
+            if (videoProgressText) {
+                videoProgressText.textContent = 'Video yükleniyor ve işleniyor...';
+            }
+            
+            // Results panel'i göster ve hazırla
+            results.classList.add('active');
+            if (platesList) {
+                platesList.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i><div>Video işleniyor...</div></div>';
+            }
+            
+            // Toplam plakaları takip et (benzer plakaları birleştirmek için)
+            let totalPlates = [];
+            let totalVehicles = 0;
+            let frameCount = 0;
+            
+            // Plaka benzerliği kontrolü için yardımcı fonksiyon
+            function normalizePlate(plate) {
+                // Boşlukları, tire ve noktaları kaldır, büyük harfe çevir
+                let normalized = plate.replace(/[\s\-\.]/g, '').toUpperCase();
+                // OCR hatalarını düzelt: I ve 1 karışıklığı için normalize et (ama tamamen değiştirme, sadece karşılaştırma için)
+                return normalized;
+            }
+            
+            // Levenshtein distance hesaplama (benzerlik için)
+            function levenshteinDistance(str1, str2) {
+                const m = str1.length;
+                const n = str2.length;
+                const dp = Array(m + 1).fill(null).map(() => Array(n + 1).fill(0));
+                
+                for (let i = 0; i <= m; i++) dp[i][0] = i;
+                for (let j = 0; j <= n; j++) dp[0][j] = j;
+                
+                for (let i = 1; i <= m; i++) {
+                    for (let j = 1; j <= n; j++) {
+                        if (str1[i - 1] === str2[j - 1]) {
+                            dp[i][j] = dp[i - 1][j - 1];
+                        } else {
+                            // OCR hataları için daha esnek: I/1, O/0, S/5 benzer karakterler
+                            const char1 = str1[i - 1];
+                            const char2 = str2[j - 1];
+                            const ocrSimilar = (
+                                (char1 === 'I' && char2 === '1') || (char1 === '1' && char2 === 'I') ||
+                                (char1 === 'O' && char2 === '0') || (char1 === '0' && char2 === 'O') ||
+                                (char1 === 'S' && char2 === '5') || (char1 === '5' && char2 === 'S') ||
+                                (char1 === 'Z' && char2 === '2') || (char1 === '2' && char2 === 'Z')
+                            );
+                            
+                            if (ocrSimilar) {
+                                dp[i][j] = dp[i - 1][j - 1] + 0.5; // OCR hatası için daha az ceza
+                            } else {
+                                dp[i][j] = Math.min(
+                                    dp[i - 1][j] + 1,     // deletion
+                                    dp[i][j - 1] + 1,     // insertion
+                                    dp[i - 1][j - 1] + 1  // substitution
+                                );
+                            }
+                        }
+                    }
+                }
+                return dp[m][n];
+            }
+            
+            function platesAreSimilar(plate1, plate2) {
+                const norm1 = normalizePlate(plate1);
+                const norm2 = normalizePlate(plate2);
+                
+                // Aynı ise true
+                if (norm1 === norm2) return true;
+                
+                const maxLen = Math.max(norm1.length, norm2.length);
+                const minLen = Math.min(norm1.length, norm2.length);
+                
+                // Çok kısa plakalar (3 karakter veya daha az) için tam eşleşme gerekli
+                if (maxLen <= 3 && norm1 !== norm2) return false;
+                
+                // Uzunluk farkı çok büyükse (4+ karakter) benzer değil
+                if (maxLen - minLen > 3) return false;
+                
+                // Bir plaka diğerini içeriyorsa (substring) benzer kabul et
+                if (norm1.length >= 5 && norm2.length >= 5) {
+                    // En az 5 karakter uzunluğunda plakalar için substring kontrolü
+                    if (norm1.includes(norm2) || norm2.includes(norm1)) {
+                        return true;
+                    }
+                    // Ters çevrilmiş versiyonları kontrol et (baştan veya sondan eksik karakterler)
+                    if (norm1.length > norm2.length && (norm1.startsWith(norm2) || norm1.endsWith(norm2))) {
+                        return true;
+                    }
+                    if (norm2.length > norm1.length && (norm2.startsWith(norm1) || norm2.endsWith(norm1))) {
+                        return true;
+                    }
+                }
+                
+                // Levenshtein distance hesapla
+                const distance = levenshteinDistance(norm1, norm2);
+                const similarity = 1 - (distance / maxLen);
+                
+                // Benzerlik eşiği: %65 veya daha fazla benzerlik varsa benzer kabul et
+                // Veya maksimum 2-3 karakter farkı varsa benzer kabul et
+                if (distance <= 2 && maxLen >= 6) {
+                    return true; // 6+ karakter için 2 karakter farkı kabul edilebilir
+                }
+                if (distance <= 3 && maxLen >= 8 && similarity >= 0.6) {
+                    return true; // 8+ karakter için 3 karakter farkı + %60 benzerlik
+                }
+                if (similarity >= 0.7) {
+                    return true; // Genel olarak %70+ benzerlik
+                }
+                
+                return false;
+            }
+            
+            function addPlateIfNew(plate) {
+                if (!plate || plate.trim().length < 3) return false;
+                
+                const trimmed = plate.trim();
+                const normalized = normalizePlate(trimmed);
+                
+                // Önce tam eşleşme kontrol et
+                for (let existing of totalPlates) {
+                    if (normalizePlate(existing) === normalized) {
+                        return false; // Zaten var
+                    }
+                }
+                
+                // Benzer plakaları kontrol et
+                for (let i = 0; i < totalPlates.length; i++) {
+                    const existing = totalPlates[i];
+                    const existingNorm = normalizePlate(existing);
+                    
+                    if (platesAreSimilar(trimmed, existing)) {
+                        // Benzer plaka bulundu - en iyi versiyonu seç
+                        // Öncelik sırası:
+                        // 1. Uzunluk (daha uzun genelde daha doğru - eksik karakter yok)
+                        // 2. Alfanumerik karakter sayısı (daha fazla karakter = daha detaylı)
+                        // 3. Sayı ve harf dengesi (Türkiye plakaları genelde sayı-harf-sayı formatında)
+                        
+                        if (normalized.length > existingNorm.length) {
+                            // Yeni plaka daha uzun, güncelle
+                            totalPlates[i] = trimmed;
+                        } else if (normalized.length === existingNorm.length) {
+                            // Aynı uzunlukta - karakter kalitesine bak
+                            // Alfanumerik karakter sayısına bak
+                            const normAlpha = normalized.replace(/[^A-Z0-9]/g, '').length;
+                            const existAlpha = existingNorm.replace(/[^A-Z0-9]/g, '').length;
+                            
+                            if (normAlpha > existAlpha) {
+                                // Yeni plaka daha fazla alfanumerik karakter içeriyor
+                                totalPlates[i] = trimmed;
+                            } else if (normAlpha === existAlpha) {
+                                // Aynı sayıda karakter - özel karakter sayısına bak (daha az özel karakter = daha iyi)
+                                const normSpecial = normalized.length - normAlpha;
+                                const existSpecial = existingNorm.length - existAlpha;
+                                if (normSpecial < existSpecial) {
+                                    totalPlates[i] = trimmed;
+                                }
+                            }
+                        }
+                        // Eğer mevcut plaka daha uzun veya eşit kalitedeyse, mevcut olanı tut
+                        return false; // Benzer plaka zaten var (veya güncellendi)
+                    }
+                }
+                
+                // Yeni plaka, ekle
+                totalPlates.push(trimmed);
+                return true;
+            }
+            
+            // SSE ile video işleme - /upload endpoint'ini kullan (video desteği var)
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    return response.json().then(err => {
+                        throw new Error(err.error || `HTTP ${response.status}: ${response.statusText}`);
+                    });
+                }
+                
+                // SSE stream'i oku
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+                
+                function readStream() {
+                    reader.read().then(({ done, value }) => {
+                        if (done) {
+                            // İşlem tamamlandı
+                            videoProgress.style.display = 'none';
+                            videoProcessBtn.disabled = false;
+                            displayVideoSummary(totalPlates, totalVehicles, frameCount);
+                            return;
+                        }
+                        
+                        // Yeni veriyi buffer'a ekle
+                        buffer += decoder.decode(value, { stream: true });
+                        
+                        // SSE formatında satırları ayır
+                        const lines = buffer.split('\n');
+                        // Son satır tamamlanmamış olabilir, buffer'da tut
+                        buffer = lines.pop() || '';
+                        
+                        for (const line of lines) {
+                            const trimmedLine = line.trim();
+                            if (!trimmedLine) continue;
+                            
+                            if (trimmedLine.startsWith('data: ')) {
+                                try {
+                                    const jsonStr = trimmedLine.substring(6);
+                                    if (!jsonStr) continue;
+                                    
+                                    const data = JSON.parse(jsonStr);
+                                    
+                                    if (data.type === 'frame') {
+                                        frameCount++;
+                                        totalVehicles = Math.max(totalVehicles, data.vehicle_count || 0);
+                                        
+                                        // Yeni plakaları ekle (benzer plakaları birleştir)
+                                        if (data.plates && data.plates.length > 0) {
+                                            data.plates.forEach(plate => {
+                                                if (plate && plate.trim().length >= 3) {
+                                                    addPlateIfNew(plate.trim());
+                                                }
+                                            });
+                                        }
+                                        
+                                        // Frame'i göster (akışlı video gibi)
+                                        if (resultImage && data.image) {
+                                            resultImage.src = 'data:image/jpeg;base64,' + data.image;
+                                        }
+                                        
+                                        // İstatistikleri güncelle
+                                        const vehicleCountEl = document.getElementById('vehicleCount');
+                                        const plateCountEl = document.getElementById('plateCount');
+                                        if (vehicleCountEl) vehicleCountEl.textContent = totalVehicles;
+                                        if (plateCountEl) plateCountEl.textContent = totalPlates.length;
+                                        
+                                        // Plaka listesini güncelle
+                                        if (platesList) {
+                                            if (totalPlates.length > 0) {
+                                                platesList.innerHTML = totalPlates.map((plate, index) => `
+                                                    <div class="plate-item">
+                                                        <div class="plate-number">${plate}</div>
+                                                        <div class="plate-badge">Araç ${index + 1}</div>
+                                                    </div>
+                                                `).join('');
+                                            } else {
+                                                platesList.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><div>Henüz plaka tespit edilmedi</div></div>';
+                                            }
+                                        }
+                                        
+                                        // Progress güncelle
+                                        if (videoProgressText) {
+                                            videoProgressText.textContent = `Frame ${frameCount} işlendi... ${totalPlates.length} plaka tespit edildi`;
+                                        }
+                                    } else if (data.type === 'complete') {
+                                        // Tamamlandı
+                                        videoProgress.style.display = 'none';
+                                        videoProcessBtn.disabled = false;
+                                        displayVideoSummary(totalPlates, totalVehicles, frameCount);
+                                        return;
+                                    } else if (data.type === 'error') {
+                                        // Hata
+                                        videoProgress.style.display = 'none';
+                                        videoProcessBtn.disabled = false;
+                                        showError(data.message || 'Video işleme hatası!');
+                                        return;
+                                    }
+                                } catch (e) {
+                                    console.error('SSE parse hatası:', e, trimmedLine);
+                                }
+                            }
+                        }
+                        
+                        // Bir sonraki chunk'ı oku
+                        readStream();
+                    }).catch(error => {
+                        videoProgress.style.display = 'none';
+                        videoProcessBtn.disabled = false;
+                        console.error('Stream okuma hatası:', error);
+                        showError('Video işleme hatası: ' + error.message);
+                    });
+                }
+                
+                // Stream okumaya başla
+                readStream();
+            })
+            .catch(error => {
+                videoProgress.style.display = 'none';
+                videoProcessBtn.disabled = false;
+                console.error('Video işleme hatası:', error);
+                showError('Video işleme hatası: ' + error.message);
+            });
+        }
+        
+        function displayVideoSummary(plates, vehicles, frames) {
+            const videoResults = document.getElementById('videoResults');
+            if (!videoResults) return;
+            
+            videoResults.innerHTML = `
+                <div class="panel" style="margin-top: 20px;">
+                    <div class="panel-title">
+                        <i class="fas fa-check-circle"></i>
+                        Video İşleme Tamamlandı
+                    </div>
+                    <div style="padding: 20px;">
+                        <div style="margin-bottom: 16px;">
+                            <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 8px;">İşlem Özeti</div>
+                            <div style="font-size: 0.875rem; color: var(--text-secondary); line-height: 1.8;">
+                                <div><i class="fas fa-film"></i> İşlenen Frame: ${frames}</div>
+                                <div><i class="fas fa-car"></i> Toplam Araç: ${vehicles}</div>
+                                <div><i class="fas fa-id-card"></i> Toplam Plaka: ${plates.length}</div>
+                            </div>
+                        </div>
+                        ${plates.length > 0 ? `
+                            <div style="margin-top: 20px;">
+                                <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 8px;">
+                                    <i class="fas fa-list"></i> Tespit Edilen Plakalar
+                                </div>
+                                <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                                    ${plates.map(plate => `
+                                        <span style="padding: 6px 12px; background: var(--bg-dark); border-radius: 4px; border: 1px solid var(--border); font-family: monospace; font-weight: 600;">
+                                            ${plate}
+                                        </span>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+            videoResults.style.display = 'block';
+        }
+        
+        function handleBatchFiles(files) {
+            selectedBatchFiles = files.filter(f => f.type.startsWith('image/'));
+            const batchFileList = document.getElementById('batchFileList');
+            const batchProcessBtn = document.getElementById('batchProcessBtn');
+            
+            if (selectedBatchFiles.length === 0) {
+                batchFileList.style.display = 'none';
+                batchProcessBtn.disabled = true;
+                return;
+            }
+            
+            batchFileList.innerHTML = `
+                <div style="padding: 12px; background: var(--bg-dark); border-radius: 6px; border: 1px solid var(--border);">
+                    <div style="font-weight: 600; margin-bottom: 8px; color: var(--text-primary);">
+                        ${selectedBatchFiles.length} dosya seçildi
+                    </div>
+                    <div style="font-size: 0.875rem; color: var(--text-secondary); max-height: 150px; overflow-y: auto;">
+                        ${selectedBatchFiles.map(f => `<div style="padding: 4px 0;">• ${f.name} (${formatFileSize(f.size)})</div>`).join('')}
+                    </div>
+                </div>
+            `;
+            batchFileList.style.display = 'block';
+            batchProcessBtn.disabled = false;
+        }
+        
+        function processBatch() {
+            if (selectedBatchFiles.length === 0) {
+                showError('Lütfen dosya seçin!');
+                return;
+            }
+            
+            const formData = new FormData();
+            selectedBatchFiles.forEach(file => {
+                formData.append('files[]', file);
+            });
+            
+            const batchProgress = document.getElementById('batchProgress');
+            const batchResults = document.getElementById('batchResults');
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+            
+            batchProgress.classList.add('active');
+            batchResults.classList.remove('active');
+            batchProcessBtn.disabled = true;
+            errorDiv.classList.remove('active');
+            
+            fetch('/upload-batch', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                batchProgress.classList.remove('active');
+                batchProcessBtn.disabled = false;
+                
+                if (data.success) {
+                    displayBatchResults(data.results);
+                    batchResults.classList.add('active');
+                    
+                    // Update stats
+                    stats.processed += data.total_files;
+                    stats.totalVehicles += data.total_vehicles;
+                    stats.totalPlates += data.total_plates;
+                    updateGlobalStats();
+                    saveStats();
+                    
+                    // Save to history
+                    data.results.forEach(result => {
+                        if (result.success) {
+                            saveToHistory({
+                                filename: result.filename,
+                                image: result.image,
+                                plates: result.plates,
+                                vehicle_count: result.vehicle_count,
+                                plate_count: result.plate_count,
+                                processing_time: result.processing_time
+                            });
+                        }
+                    });
+                } else {
+                    showError(data.error || 'Toplu işlem hatası!');
+                }
+            })
+            .catch(error => {
+                batchProgress.classList.remove('active');
+                batchProcessBtn.disabled = false;
+                showError('Sunucu hatası: ' + error.message);
+            });
+        }
+        
+        function displayBatchResults(results) {
+            const batchResults = document.getElementById('batchResults');
+            batchResults.innerHTML = results.map(result => `
+                <div class="batch-item">
+                    <div class="batch-item-header">
+                        <div class="batch-item-name">${result.filename}</div>
+                        <div class="batch-item-status ${result.success ? 'success' : 'error'}">
+                            ${result.success ? '✓ Başarılı' : '✗ Hata'}
+                        </div>
+                    </div>
+                    ${result.success ? `
+                        <div style="margin-top: 12px;">
+                            <div style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 8px;">
+                                Araç: ${result.vehicle_count} | Plaka: ${result.plate_count} | Süre: ${result.processing_time}s
+                            </div>
+                            ${result.plates.length > 0 ? `
+                                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                    ${result.plates.map(p => `<span class="history-plate-badge">${p}</span>`).join('')}
+                                </div>
+                            ` : '<div style="color: var(--text-secondary); font-size: 0.875rem;">Plaka tespit edilmedi</div>'}
+                            ${result.image ? `<img src="${result.image}" style="width: 100%; max-height: 200px; object-fit: contain; border-radius: 6px; margin-top: 12px;">` : ''}
+                        </div>
+                    ` : `
+                        <div style="color: #ef4444; font-size: 0.875rem; margin-top: 8px;">
+                            ${result.error || 'Bilinmeyen hata'}
+                        </div>
+                    `}
+                </div>
+            `).join('');
+        }
+        
+        function exportCSV() {
+            if (!currentResultData) {
+                const data = {
+                    results: [{
+                        filename: 'current_result',
+                        vehicle_count: parseInt(document.getElementById('vehicleCount').textContent),
+                        plate_count: parseInt(document.getElementById('plateCount').textContent),
+                        plates: Array.from(document.querySelectorAll('.plate-number')).map(el => el.textContent),
+                        processing_time: 0
+                    }]
+                };
+                exportDataAsCSV(data);
+            } else {
+                exportDataAsCSV({ results: [currentResultData] });
+            }
+        }
+        
+        function exportJSON() {
+            if (!currentResultData) {
+                const data = {
+                    filename: 'current_result',
+                    vehicle_count: parseInt(document.getElementById('vehicleCount').textContent),
+                    plate_count: parseInt(document.getElementById('plateCount').textContent),
+                    plates: Array.from(document.querySelectorAll('.plate-number')).map(el => el.textContent),
+                    image: currentResultImage,
+                    timestamp: new Date().toISOString()
+                };
+                exportDataAsJSON(data);
+            } else {
+                exportDataAsJSON(currentResultData);
+            }
+        }
+        
+        function exportDataAsCSV(data) {
+            fetch('/export-csv', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.blob())
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'alpr-results-' + Date.now() + '.csv';
+                a.click();
+            });
+        }
+        
+        function exportDataAsJSON(data) {
+            fetch('/export-json', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.blob())
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'alpr-results-' + Date.now() + '.json';
+                a.click();
+            });
+        }
+        
+        function initChart() {
+            const ctx = document.getElementById('statsChart');
+            if (!ctx) return;
+            
+            statsChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Görüntü', 'Araç', 'Plaka'],
+                    datasets: [{
+                        label: 'Toplam',
+                        data: [stats.processed, stats.totalVehicles, stats.totalPlates],
+                        backgroundColor: [
+                            'rgba(255, 107, 53, 0.8)',
+                            'rgba(255, 107, 53, 0.6)',
+                            'rgba(255, 107, 53, 0.4)'
+                        ],
+                        borderColor: [
+                            'rgba(255, 107, 53, 1)',
+                            'rgba(255, 107, 53, 1)',
+                            'rgba(255, 107, 53, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: '#b0b0b0' },
+                            grid: { color: '#3a3a3a' }
+                        },
+                        x: {
+                            ticks: { color: '#b0b0b0' },
+                            grid: { color: '#3a3a3a' }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function updateChart() {
+            if (statsChart) {
+                statsChart.data.datasets[0].data = [stats.processed, stats.totalVehicles, stats.totalPlates];
+                statsChart.update();
+            }
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+        
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showError('Lütfen bir görüntü dosyası seçin!');
+                return;
+            }
+            
+            selectedFile = file;
+            processBtn.disabled = false;
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                fileInfo.textContent = `${file.name} • ${formatFileSize(file.size)}`;
+                filePreview.classList.add('active');
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function processImage() {
+            if (!selectedFile) {
+                showError('Lütfen önce bir dosya seçin!');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            
+            loading.classList.add('active');
+            results.classList.remove('active');
+            errorDiv.classList.remove('active');
+            processBtn.disabled = true;
+            
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    return response.json().then(err => {
+                        throw new Error(err.error || `HTTP ${response.status}: ${response.statusText}`);
+                    });
+                }
+                return response.json();
+            })
+            .then(data => {
+                loading.classList.remove('active');
+                processBtn.disabled = false;
+                
+                if (data.success) {
+                    currentResultImage = data.image;
+                    currentResultData = {
+                        filename: data.filename || 'uploaded_image',
+                        image: data.image,
+                        plates: data.plates || [],
+                        vehicle_count: data.vehicle_count || 0,
+                        plate_count: data.plate_count || 0,
+                        processing_time: data.processing_time || 0
+                    };
+                    
+                    document.getElementById('resultImage').src = data.image;
+                    resetZoom();
+                    
+                    // Update stats
+                    const plates = data.plates || [];
+                    const vehicleCount = data.vehicle_count || plates.length || 0;
+                    const plateCount = data.plate_count || plates.length || 0;
+                    
+                    document.getElementById('vehicleCount').textContent = vehicleCount;
+                    document.getElementById('plateCount').textContent = plateCount;
+                    
+                    // Update global stats
+                    stats.processed++;
+                    stats.totalVehicles += vehicleCount;
+                    stats.totalPlates += plateCount;
+                    updateGlobalStats();
+                    saveStats();
+                    updateChart();
+                    
+                    // Save to history
+                    saveToHistory(currentResultData);
+                    
+                    // Display plates
+                    displayPlates(plates);
+                    
+                    results.classList.add('active');
+                    downloadBtn.style.display = 'flex';
+                    exportCsvBtn.style.display = 'flex';
+                    exportJsonBtn.style.display = 'flex';
+                    results.scrollIntoView({ behavior: 'smooth' });
+                } else {
+                    showError(data.error || 'Bir hata oluştu!');
+                }
+            })
+            .catch(error => {
+                loading.classList.remove('active');
+                processBtn.disabled = false;
+                showError('Sunucu hatası: ' + error.message);
+            });
+        }
+        
+        function displayPlates(plates) {
+            const platesList = document.getElementById('platesList');
+            
+            if (plates.length === 0) {
+                platesList.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <div>Plaka tespit edilemedi</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            platesList.innerHTML = plates.map((plate, index) => `
+                <div class="plate-item">
+                    <div class="plate-number">${plate}</div>
+                    <div class="plate-badge">Araç ${index + 1}</div>
+                </div>
+            `).join('');
+        }
+        
+        function updateGlobalStats() {
+            document.getElementById('processedCount').textContent = stats.processed;
+            document.getElementById('totalVehicles').textContent = stats.totalVehicles;
+            document.getElementById('totalPlates').textContent = stats.totalPlates;
+            updateChart();
+        }
+        
+        function downloadImage() {
+            if (!currentResultImage) return;
+            
+            const link = document.createElement('a');
+            link.href = currentResultImage;
+            link.download = 'alpr-result-' + Date.now() + '.jpg';
+            link.click();
+        }
+        
+        function resetForm() {
+            selectedFile = null;
+            selectedBatchFiles = [];
+            currentResultImage = null;
+            currentResultData = null;
+            filePreview.classList.remove('active');
+            results.classList.remove('active');
+            errorDiv.classList.remove('active');
+            processBtn.disabled = true;
+            fileInput.value = '';
+            document.getElementById('batchFileInput').value = '';
+            document.getElementById('batchFileList').style.display = 'none';
+            document.getElementById('batchProcessBtn').disabled = true;
+            document.getElementById('batchResults').classList.remove('active');
+            document.getElementById('videoFileInput').value = '';
+            document.getElementById('videoFileInfo').style.display = 'none';
+            document.getElementById('videoProcessBtn').disabled = true;
+            document.getElementById('videoProgress').style.display = 'none';
+            document.getElementById('videoResults').style.display = 'none';
+            downloadBtn.style.display = 'none';
+            exportCsvBtn.style.display = 'none';
+            exportJsonBtn.style.display = 'none';
+            resetZoom();
+        }
+        
+        function showError(message) {
+            errorDiv.textContent = message;
+            errorDiv.classList.add('active');
+            results.classList.remove('active');
+        }
+    </script>
+</body>
+</html>
+

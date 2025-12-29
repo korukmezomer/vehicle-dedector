@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canlı MOBESE İzleme - ALPR</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚗</text></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --bg-dark: #1a1a1a;
+            --bg-darker: #0f0f0f;
+            --bg-panel: #252525;
+            --bg-hover: #2d2d2d;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --accent: #ff6b35;
+            --accent-hover: #ff8c5a;
+            --success: #10b981;
+            --error: #ef4444;
+            --border: #3a3a3a;
+            --shadow: rgba(0, 0, 0, 0.5);
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg-darker);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: var(--bg-panel);
+            padding: 20px 32px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .header .icon {
+            color: var(--accent);
+        }
+        
+        .back-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s;
+            border: 1px solid var(--border);
+        }
+        
+        .back-btn:hover {
+            background: var(--bg-hover);
+            border-color: var(--accent);
+        }
+        
+        .main-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            height: calc(100vh - 120px);
+        }
+        
+        .video-panel {
+            background: var(--bg-panel);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .panel-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .panel-title i {
+            color: var(--accent);
+        }
+        
+        .video-container {
+            flex: 1;
+            background: var(--bg-darker);
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 0;
+        }
+        
+        .video-container img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+        
+        .video-container .loading {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .video-container .loading i {
+            font-size: 3rem;
+            color: var(--accent);
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .status-bar {
+            margin-top: 16px;
+            padding: 12px;
+            background: var(--bg-dark);
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.875rem;
+        }
+        
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .status-item i {
+            color: var(--accent);
+        }
+        
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--error);
+            animation: pulse 2s infinite;
+        }
+        
+        .status-indicator.active {
+            background: var(--success);
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .plates-list {
+            margin-top: 16px;
+            max-height: 200px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .plate-item {
+            padding: 12px;
+            background: var(--bg-dark);
+            border-radius: 6px;
+            border-left: 3px solid var(--accent);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .plate-number {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 1rem;
+        }
+        
+        .plate-time {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+        
+        .controls {
+            margin-top: 16px;
+            display: flex;
+            gap: 12px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 12px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn:hover {
+            background: var(--accent-hover);
+        }
+        
+        .btn.stop {
+            background: var(--error);
+        }
+        
+        .btn.stop:hover {
+            background: #dc2626;
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>
+            <i class="fas fa-video icon"></i>
+            Canlı MOBESE İzleme
+        </h1>
+        <a href="/" class="back-btn">
+            <i class="fas fa-arrow-left"></i>
+            Ana Sayfaya Dön
+        </a>
+    </div>
+    
+    <div class="main-container">
+        <!-- Sol Panel: İşlenmiş Video (Plakalar Yazılı) -->
+        <div class="video-panel">
+            <div class="panel-title">
+                <i class="fas fa-car"></i>
+                Plaka Tanıma - Canlı
+            </div>
+            <div class="video-container" id="processedVideo">
+                <div class="loading">
+                    <i class="fas fa-spinner"></i>
+                    <span>Video yükleniyor...</span>
+                </div>
+            </div>
+            <div class="status-bar">
+                <div class="status-item">
+                    <span class="status-indicator" id="processedStatus"></span>
+                    <span>İşlenmiş Video</span>
+                </div>
+                <div class="status-item">
+                    <i class="fas fa-clock"></i>
+                    <span id="processedFPS">0 FPS</span>
+                </div>
+            </div>
+            <div class="plates-list" id="platesList">
+                <div style="text-align: center; color: var(--text-secondary); padding: 20px;">
+                    Tespit edilen plakalar burada görünecek...
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sağ Panel: Orijinal Video -->
+        <div class="video-panel">
+            <div class="panel-title">
+                <i class="fas fa-video"></i>
+                Orijinal Video Akışı
+            </div>
+            <div class="video-container" id="originalVideo">
+                <div class="loading">
+                    <i class="fas fa-spinner"></i>
+                    <span>Video yükleniyor...</span>
+                </div>
+            </div>
+            <div class="status-bar">
+                <div class="status-item">
+                    <span class="status-indicator" id="originalStatus"></span>
+                    <span>Orijinal Video</span>
+                </div>
+                <div class="status-item">
+                    <i class="fas fa-clock"></i>
+                    <span id="originalFPS">0 FPS</span>
+                </div>
+            </div>
+            <div class="controls">
+                <button class="btn" id="startBtn" onclick="startStream()">
+                    <i class="fas fa-play"></i>
+                    Başlat
+                </button>
+                <button class="btn stop" id="stopBtn" onclick="stopStream()" disabled>
+                    <i class="fas fa-stop"></i>
+                    Durdur
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let eventSource = null;
+        let originalEventSource = null;
+        let frameCount = 0;
+        let lastFrameTime = Date.now();
+        let processedFPS = 0;
+        let originalFPS = 0;
+        let detectedPlates = new Set();
+        let platesList = [];
+        let frameTimeout = null;
+        
+        function startStream() {
+            // Başlat butonunu devre dışı bırak
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+            
+            // Status göstergelerini aktif yap
+            document.getElementById('processedStatus').classList.add('active');
+            document.getElementById('originalStatus').classList.add('active');
+            
+            // İşlenmiş video stream'i başlat (timeout ile)
+            eventSource = new EventSource('/api/live-mobese/stream');
+            
+            // Timeout kontrolü - 10 saniye içinde frame gelmezse hata ver
+            frameTimeout = setTimeout(function() {
+                if (eventSource && eventSource.readyState === EventSource.OPEN) {
+                    console.warn('Timeout: Frame gelmedi, bağlantı kontrol ediliyor...');
+                    const container = document.getElementById('processedVideo');
+                    container.innerHTML = '<div class="loading" style="color: var(--error);"><i class="fas fa-clock"></i><span>Bağlantı zaman aşımı. Yeniden deneniyor...</span></div>';
+                }
+            }, 10000);
+            
+            eventSource.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    
+                    if (data.type === 'frame') {
+                        // Timeout'u sıfırla
+                        clearTimeout(frameTimeout);
+                        frameTimeout = setTimeout(function() {
+                            if (eventSource && eventSource.readyState === EventSource.OPEN) {
+                                console.warn('Timeout: Frame gelmedi');
+                                const container = document.getElementById('processedVideo');
+                                container.innerHTML = '<div class="loading" style="color: var(--error);"><i class="fas fa-clock"></i><span>Bağlantı zaman aşımı...</span></div>';
+                            }
+                        }, 10000);
+                        
+                        // İşlenmiş frame'i göster
+                        const img = document.createElement('img');
+                        img.src = 'data:image/jpeg;base64,' + data.image;
+                        img.style.width = '100%';
+                        img.style.height = '100%';
+                        img.style.objectFit = 'contain';
+                        
+                        const container = document.getElementById('processedVideo');
+                        container.innerHTML = '';
+                        container.appendChild(img);
+                        
+                        // FPS hesapla
+                        frameCount++;
+                        const now = Date.now();
+                        if (now - lastFrameTime >= 1000) {
+                            processedFPS = frameCount;
+                            frameCount = 0;
+                            lastFrameTime = now;
+                            document.getElementById('processedFPS').textContent = processedFPS + ' FPS';
+                        }
+                    } else if (data.type === 'plate') {
+                        // Yeni plaka tespit edildi
+                        const plateNumber = data.plate;
+                        const timestamp = new Date().toLocaleTimeString('tr-TR');
+                        
+                        if (!detectedPlates.has(plateNumber)) {
+                            detectedPlates.add(plateNumber);
+                            platesList.unshift({
+                                plate: plateNumber,
+                                time: timestamp
+                            });
+                            
+                            // Liste güncelle (max 10 item)
+                            if (platesList.length > 10) {
+                                platesList.pop();
+                            }
+                            
+                            updatePlatesList();
+                        }
+                    } else if (data.type === 'error') {
+                        console.error('Hata:', data.message);
+                        
+                        // Hata mesajını container'da göster
+                        const container = document.getElementById('processedVideo');
+                        container.innerHTML = '<div class="loading" style="color: var(--error);"><i class="fas fa-exclamation-triangle"></i><span>' + data.message + '</span><br><small style="margin-top: 10px; display: block;">FFmpeg yüklü olduğundan emin olun: brew install ffmpeg</small></div>';
+                        
+                        document.getElementById('processedStatus').classList.remove('active');
+                        
+                        // 5 saniye sonra otomatik yeniden dene
+                        setTimeout(function() {
+                            console.log('Hata sonrası yeniden bağlanılıyor...');
+                            stopStream();
+                            setTimeout(startStream, 2000);
+                        }, 5000);
+                    }
+                } catch (e) {
+                    console.error('Frame parse hatası:', e);
+                }
+            };
+            
+            eventSource.onerror = function(error) {
+                console.error('EventSource hatası:', error);
+                document.getElementById('processedStatus').classList.remove('active');
+                
+                // Hata mesajını göster
+                const container = document.getElementById('processedVideo');
+                container.innerHTML = '<div class="loading" style="color: var(--error);"><i class="fas fa-exclamation-triangle"></i><span>Bağlantı hatası. Yeniden bağlanılıyor...</span></div>';
+                
+                // 3 saniye sonra otomatik yeniden dene
+                setTimeout(function() {
+                    if (eventSource && eventSource.readyState === EventSource.CLOSED) {
+                        console.log('Yeniden bağlanılıyor...');
+                        stopStream();
+                        setTimeout(startStream, 1000);
+                    }
+                }, 3000);
+            };
+            
+            // Orijinal video stream'i başlat (Backend'den MJPEG)
+            const originalImg = document.createElement('img');
+            originalImg.src = '/api/live-mobese/original-stream?' + new Date().getTime();
+            originalImg.style.width = '100%';
+            originalImg.style.height = '100%';
+            originalImg.style.objectFit = 'contain';
+            originalImg.onerror = function() {
+                console.error('Orijinal video yüklenemedi');
+                this.src = 'http://localhost:8080/video.mjpg?' + new Date().getTime();
+            };
+            
+            const originalContainer = document.getElementById('originalVideo');
+            originalContainer.innerHTML = '';
+            originalContainer.appendChild(originalImg);
+            
+            // Orijinal video için FPS takibi (yaklaşık)
+            let originalFrameCount = 0;
+            let originalLastTime = Date.now();
+            originalImg.onload = function() {
+                originalFrameCount++;
+                const now = Date.now();
+                if (now - originalLastTime >= 1000) {
+                    originalFPS = originalFrameCount;
+                    originalFrameCount = 0;
+                    originalLastTime = now;
+                    document.getElementById('originalFPS').textContent = originalFPS + ' FPS';
+                }
+            };
+        }
+        
+        function stopStream() {
+            if (eventSource) {
+                eventSource.close();
+                eventSource = null;
+            }
+            
+            // Timeout'u temizle
+            if (typeof frameTimeout !== 'undefined') {
+                clearTimeout(frameTimeout);
+            }
+            
+            // Butonları güncelle
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            
+            // Status göstergelerini pasif yap
+            document.getElementById('processedStatus').classList.remove('active');
+            document.getElementById('originalStatus').classList.remove('active');
+            
+            // Video container'ları temizle
+            document.getElementById('processedVideo').innerHTML = '<div class="loading"><i class="fas fa-spinner"></i><span>Durduruldu</span></div>';
+            document.getElementById('originalVideo').innerHTML = '<div class="loading"><i class="fas fa-spinner"></i><span>Durduruldu</span></div>';
+            
+            // FPS sıfırla
+            processedFPS = 0;
+            originalFPS = 0;
+            document.getElementById('processedFPS').textContent = '0 FPS';
+            document.getElementById('originalFPS').textContent = '0 FPS';
+        }
+        
+        function updatePlatesList() {
+            const container = document.getElementById('platesList');
+            
+            if (platesList.length === 0) {
+                container.innerHTML = '<div style="text-align: center; color: var(--text-secondary); padding: 20px;">Tespit edilen plakalar burada görünecek...</div>';
+                return;
+            }
+            
+            container.innerHTML = platesList.map(item => `
+                <div class="plate-item">
+                    <div>
+                        <div class="plate-number">${item.plate}</div>
+                        <div class="plate-time">${item.time}</div>
+                    </div>
+                    <i class="fas fa-check-circle" style="color: var(--success);"></i>
+                </div>
+            `).join('');
+        }
+        
+        // Sayfa kapatılırken stream'i durdur
+        window.addEventListener('beforeunload', function() {
+            stopStream();
+        });
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,19 @@
+{
+  "cameras": [
+    {
+      "id": 1,
+      "name": "YENİ MERAM CADDESİ",
+      "location": "Konya - Yeni Meram Caddesi",
+      "stream_url": "https://content.tvkur.com/l/c77i6cfbb2nj4i0fr7s0/master.m3u8",
+      "source": "Konya Büyükşehir Belediyesi - TVKur",
+      "type": "trafik",
+      "video_id": "c77i6cfbb2nj4i0fr7s0",
+      "note": "HLS stream - FFmpeg backend gerekebilir"
+    }
+  ],
+  "updated_at": "2025-12-04",
+  "source": "Konya Büyükşehir Belediyesi",
+  "stream_type": "HLS (m3u8)",
+  "note": "Stream URL'leri .ts segment'lerinden çıkarıldı. Ana playlist URL'i kullanılmalı."
+}
+
